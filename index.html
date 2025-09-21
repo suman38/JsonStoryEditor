@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adventure Game JSON Editor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" xintegrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #212529; /* Dark gray background */
+            color: #f8f9fa; /* Light text */
+        }
+        .container {
+            max-width: 900px;
+        }
+        .card {
+            background-color: #343a40; /* Slightly lighter dark gray for cards */
+        }
+        .form-control {
+            background-color: #495057;
+            border-color: #6c757d;
+            color: #f8f9fa;
+        }
+        .form-control:focus {
+            background-color: #495057;
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+            color: #f8f9fa;
+        }
+        .btn-primary {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            border-color: #6c757d;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div class="container mx-auto">
+        <h1 class="text-center my-4 fw-bold">Adventure Game JSON Editor</h1>
+        
+        <div class="card p-4 mb-4 shadow-sm rounded-3">
+            <h2 class="card-title h4 mb-3">File Operations</h2>
+            <div class="d-flex flex-column flex-sm-row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold">Load Existing File:</label>
+                    <input type="file" id="file-input" class="form-control">
+                </div>
+                <div class="col-sm-6">
+                    <button id="download-btn" class="btn btn-primary w-100 h-100 d-flex align-items-center justify-content-center">Generate and Download JSON</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="scenes-container" class="row g-4">
+            <!-- Scene cards will be added here dynamically -->
+        </div>
+
+        <div class="d-flex justify-content-center mt-4">
+            <button id="add-scene-btn" class="btn btn-secondary w-100 w-sm-auto">Add New Scene</button>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" xintegrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const scenesContainer = document.getElementById('scenes-container');
+            const addSceneBtn = document.getElementById('add-scene-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const fileInput = document.getElementById('file-input');
+
+            // --- Function to add a new scene card to the UI ---
+            function createSceneCard() {
+                const sceneCard = document.createElement('div');
+                sceneCard.className = 'col-12';
+
+                sceneCard.innerHTML = `
+                    <div class="card p-4 shadow-sm rounded-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2 class="card-title h4">Scene</h2>
+                            <button type="button" class="remove-scene-btn btn-close btn-close-white" aria-label="Remove"></button>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Scene ID:</label>
+                            <input type="text" class="form-control scene-id-input" placeholder="e.g., start_scene">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Description:</label>
+                            <textarea class="form-control scene-desc-input" rows="4" placeholder="Enter the scene description here..."></textarea>
+                        </div>
+                        
+                        <h3 class="h5 fw-semibold mb-2">Choices</h3>
+                        <div class="choices-container d-grid g-2">
+                            <!-- Choices will be added here dynamically -->
+                        </div>
+                        
+                        <button class="add-choice-btn btn btn-secondary mt-3 w-100">Add Choice</button>
+                    </div>
+                `;
+
+                scenesContainer.appendChild(sceneCard);
+            }
+
+            // --- Function to add a new choice to a specific scene card ---
+            function createChoiceFields(sceneCard, choiceData = { text: '', nextScene: '' }) {
+                const choicesContainer = sceneCard.querySelector('.choices-container');
+                
+                const choiceDiv = document.createElement('div');
+                choiceDiv.className = 'd-flex flex-column flex-sm-row g-2 align-items-end';
+
+                choiceDiv.innerHTML = `
+                    <div class="col">
+                        <label class="form-label small fw-semibold mb-1">Choice Text:</label>
+                        <input type="text" class="form-control choice-text-input" value="${choiceData.text}" placeholder="e.g., Go left">
+                    </div>
+                    <div class="col">
+                        <label class="form-label small fw-semibold mb-1">Next Scene ID:</label>
+                        <input type="text" class="form-control choice-next-input" value="${choiceData.nextScene}" placeholder="e.g., corridor_left">
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="remove-choice-btn btn-close btn-close-white" aria-label="Remove"></button>
+                    </div>
+                `;
+                
+                choicesContainer.appendChild(choiceDiv);
+            }
+
+            // --- Function to populate the UI with loaded JSON data ---
+            function loadDataIntoUI(data) {
+                // Clear the existing scenes
+                scenesContainer.innerHTML = '';
+                
+                if (data && data.scenes && Array.isArray(data.scenes)) {
+                    data.scenes.forEach(scene => {
+                        createSceneCard(); // Creates a new, empty scene card
+                        const newCard = scenesContainer.lastElementChild.querySelector('.card');
+                        
+                        // Populate the scene's input fields
+                        const idInput = newCard.querySelector('.scene-id-input');
+                        const descInput = newCard.querySelector('.scene-desc-input');
+                        if (idInput) idInput.value = scene.id || '';
+                        if (descInput) descInput.value = scene.description || '';
+                        
+                        // Populate the choices for this scene
+                        if (scene.choices && Array.isArray(scene.choices)) {
+                            scene.choices.forEach(choice => {
+                                createChoiceFields(newCard, choice);
+                            });
+                        }
+                    });
+                }
+                
+                if (scenesContainer.children.length === 0) {
+                    createSceneCard(); // Ensure at least one card exists
+                }
+            }
+            
+            // --- Event Listeners for adding/removing scenes and choices ---
+            addSceneBtn.addEventListener('click', createSceneCard);
+
+            scenesContainer.addEventListener('click', (e) => {
+                if (e.target.classList.contains('add-choice-btn')) {
+                    const sceneCard = e.target.closest('.card');
+                    createChoiceFields(sceneCard);
+                } else if (e.target.classList.contains('remove-choice-btn')) {
+                    const choiceDiv = e.target.closest('.d-flex');
+                    if (choiceDiv) {
+                        choiceDiv.remove();
+                    }
+                } else if (e.target.classList.contains('remove-scene-btn')) {
+                    const sceneCard = e.target.closest('.col-12');
+                    if(sceneCard) {
+                      sceneCard.remove();
+                    }
+                }
+            });
+
+            // --- JSON Generation Logic ---
+            downloadBtn.addEventListener('click', () => {
+                const scenes = [];
+                const sceneCards = document.querySelectorAll('.card');
+
+                sceneCards.forEach(card => {
+                    const sceneIdInput = card.querySelector('.scene-id-input');
+                    const descriptionInput = card.querySelector('.scene-desc-input');
+
+                    // Check if elements exist to prevent the "null" error
+                    if (!sceneIdInput || !descriptionInput) {
+                        return; // Skip this card if inputs are missing
+                    }
+
+                    const sceneId = sceneIdInput.value.trim();
+                    const description = descriptionInput.value.trim();
+                    const choices = [];
+                    
+                    card.querySelectorAll('.choices-container > div').forEach(choiceDiv => {
+                        const choiceTextInput = choiceDiv.querySelector('.choice-text-input');
+                        const nextSceneInput = choiceDiv.querySelector('.choice-next-input');
+
+                        // Check for choice inputs as well
+                        if (choiceTextInput && nextSceneInput) {
+                            const choiceText = choiceTextInput.value.trim();
+                            const nextScene = nextSceneInput.value.trim();
+                            
+                            if (choiceText !== '' && nextScene !== '') {
+                                choices.push({
+                                    text: choiceText,
+                                    nextScene: nextScene
+                                });
+                            }
+                        }
+                    });
+
+                    if (sceneId !== '' && description !== '') {
+                        scenes.push({
+                            id: sceneId,
+                            description: description,
+                            choices: choices
+                        });
+                    }
+                });
+
+                const finalData = { scenes: scenes };
+                const jsonData = JSON.stringify(finalData, null, 2);
+
+                const blob = new Blob([jsonData], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'game_data.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+
+            // --- File Upload Logic ---
+            fileInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const parsedData = JSON.parse(e.target.result);
+                        loadDataIntoUI(parsedData);
+                        console.log('File successfully loaded and UI populated.');
+                    } catch (error) {
+                        console.error('Failed to parse JSON:', error);
+                        alert('Error: Could not parse the file. Please ensure it is a valid JSON file.');
+                    }
+                };
+                reader.readAsText(file);
+            });
+            
+            // Initial scene to start with
+            createSceneCard();
+        });
+    </script>
+</body>
+</html>
