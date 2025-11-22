@@ -19,6 +19,7 @@
             max-width: 900px;
         }
         .card {
+            color:#f8f9fa;
             background-color: #343a40; /* Slightly lighter dark gray for cards */
         }
         .form-control {
@@ -49,12 +50,12 @@
         
         <div class="card p-4 mb-4 shadow-sm rounded-3">
             <h2 class="card-title h4 mb-3">File Operations</h2>
-            <div class="d-flex flex-column flex-sm-row g-3">
-                <div class="col-sm-6">
+            <div class="d-flex flex-column flex-md-row g-3">
+                <div class="col-md-5 m-4 text-left">
                     <label class="form-label fw-semibold">Load Existing File:</label>
                     <input type="file" id="file-input" class="form-control">
                 </div>
-                <div class="col-sm-6">
+                <div class="col-md-6 p-2 text-center">
                     <button id="download-btn" class="btn btn-primary w-100 h-100 d-flex align-items-center justify-content-center">Generate and Download JSON</button>
                 </div>
             </div>
